@@ -25,9 +25,9 @@ for (const folder of commandFolders) {
     const commandsPath = path.join(foldersPath, folder);
   const commandFiles = fs.readdirSync(commandsPath).filter((file) => file.endsWith('.js'));
   for (const file of commandFiles) {
-const filePath = path.join(commandsPath, file);
-        const commandModule = await import(pathToFileURL(filePath).href);
-        const command = commandModule.default?.default || commandModule.default || commandModule;
+    const filePath = path.join(commandsPath, file);
+    const commandModule = await import(pathToFileURL(filePath).href);
+    const command = commandModule.default?.default || commandModule.default || commandModule;
     // Set a new item in the Collection with the key as the command name and the value as the exported module
     if ('data' in command && 'execute' in command) {
       client.commands.set(command.data.name, command);
@@ -51,4 +51,4 @@ for (const file of eventFiles) {
 }
 
 // Log in to Discord with your client's token
-client.login(process.env.TOKEN);
+client.login(process.env.Martin_TOKEN);
