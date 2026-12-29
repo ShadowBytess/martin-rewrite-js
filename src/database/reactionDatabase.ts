@@ -1,9 +1,13 @@
-import Database from 'better-sqlite3';
-import path from "node:path";
+import {db} from "./database.js";
 
-const db = new Database(path.join(import.meta.dirname, '..', '..', 'data', './app.db'));
+type ReactionRole = Readonly<{
+  Id: string;
+  GuildId: string;
+  Roles: readonly string[];
+  Emojis: readonly string[];
+}>;
 
-async function initialize() {
+export function initialize() {
   db.pragma('journal_mode = WAL');
   db.exec(`
     CREATE TABLE IF NOT EXISTS ReactionRoles (

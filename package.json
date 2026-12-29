@@ -6,7 +6,8 @@
   "main": "dist/index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "npx tsc && node dist/deploy-commands.js && node dist/index.js"
+    "build": "npx tsc && node dist/deploy-commands.js && node dist/index.js",
+    "sqlite": ""
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",
