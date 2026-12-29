@@ -1,9 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import {initializeReactionDb, initializeLoggingDb} from "./database/database.js";
 // Require the necessary discord.js classes
 import {Client, Collection, GatewayIntentBits} from 'discord.js';
-import 'dotenv/config'
+import 'dotenv/config';
+
+// Initialize databases - create/migrate outdated or missing databases
+initializeReactionDb();
+initializeLoggingDb();
 
 // Create a new client instance
 const client = new Client({
