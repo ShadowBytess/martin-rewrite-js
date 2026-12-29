@@ -23,8 +23,6 @@ export type StoredMessage = Readonly<{
   CreatedAt: Date;
 }>;
 
-type RawStoredMessage = Omit<StoredMessage, "CreatedAt"> & { CreatedAt: string };
-
 export type MemberSnapshot = Readonly<{
   Username: string;
   GlobalName: string | null;
@@ -121,7 +119,7 @@ export function upsertMessage(message: StoredMessage) {
 export function getMessage(id: string): StoredMessage | undefined {
   const row = db
     .prepare(`SELECT * FROM LoggedMessages WHERE MessageId = ?;`)
-    .get(id) as RawStoredMessage | undefined;
+    .get(id) as StoredMessage | undefined;
 
   if (!row) return undefined;
   return { ...row, CreatedAt: new Date(row.CreatedAt) };
@@ -136,7 +134,7 @@ export function getMessages(ids: string[]): StoredMessage[] {
       WHERE MessageId IN (${placeholders})
       ORDER BY CAST(MessageId AS INTEGER);
     `)
-    .all(...ids) as RawStoredMessage[];
+    .all(...ids) as StoredMessage[];
 
   return rows.map((row) => ({ ...row, CreatedAt: new Date(row.CreatedAt) }));
 }
@@ -160,7 +158,7 @@ export function purgeOldMessages(retentionMs: number): number {
 
 // ---------------------------------------------------------------- member snapshots & history
 
-function getSnapshot(guildId: string, userId: string): MemberSnapshot | null {
+export function getSnapshot(guildId: string, userId: string): MemberSnapshot | null {
   const result = db.prepare(`
       SELECT Username, GlobalName, Nickname, AvatarId, GuildAvatarId
       FROM MemberSnapshots
@@ -170,7 +168,7 @@ function getSnapshot(guildId: string, userId: string): MemberSnapshot | null {
   return (result as MemberSnapshot) ?? null;
 }
 
-function saveSnapshot(guildId: string, userId: string, snapshot: MemberSnapshot) {
+export function saveSnapshot(guildId: string, userId: string, snapshot: MemberSnapshot) {
   db.prepare(`
     INSERT INTO MemberSnapshots (GuildId, UserId, Username, GlobalName, Nickname, AvatarId, GuildAvatarId)
     VALUES ($GuildId, $UserId, $Username, $GlobalName, $Nickname, $AvatarId, $GuildAvatarId)
@@ -192,7 +190,7 @@ function saveSnapshot(guildId: string, userId: string, snapshot: MemberSnapshot)
 }
 
 /// <summary>Records members we have never seen before, without overwriting existing snapshots and without logging.</summary>
-function seedSnapshots(guildId: string, members: [string, MemberSnapshot][]) {
+export function seedSnapshots(guildId: string, members: [string, MemberSnapshot][]) {
   const stmt = db.prepare(`
     INSERT OR IGNORE INTO MemberSnapshots (GuildId, UserId, Username, GlobalName, Nickname, AvatarId, GuildAvatarId)
     VALUES ($GuildId, $UserId, $Username, $GlobalName, $Nickname, $AvatarId, $GuildAvatarId);
@@ -215,7 +213,7 @@ function seedSnapshots(guildId: string, members: [string, MemberSnapshot][]) {
   insertMany(members);
 }
 
-function addUserChanges(guildId: string, userId: string, changes: [string, string?, string?][]) {
+export function addUserChanges(guildId: string, userId: string, changes: [string, string?, string?][]) {
   const stmt = db.prepare(`
     INSERT INTO UserChanges (GuildId, UserId, Kind, OldValue, NewValue, ChangedAt)
     VALUES ($guild, $user, $kind, $old, $new, $changed);
@@ -237,7 +235,7 @@ function addUserChanges(guildId: string, userId: string, changes: [string, strin
   insertMany(changes);
 }
 
-function getUserChanges(guildId: string, userId: string, limit: number = 15): UserChange[] {
+export function getUserChanges(guildId: string, userId: string, limit: number = 15): UserChange[] {
   const stmt = db.prepare(`
     SELECT Id, GuildId, UserId, Kind, OldValue, NewValue, ChangedAt
     FROM UserChanges 

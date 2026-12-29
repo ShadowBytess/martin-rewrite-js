@@ -1,6 +1,6 @@
 import {db} from "./database.js";
 
-type ReactionRole = Readonly<{
+export type ReactionRole = Readonly<{
   Id: string;
   GuildId: string;
   Roles: readonly string[];
