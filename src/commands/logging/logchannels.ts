@@ -14,13 +14,13 @@ export default {
 
   async execute(interaction: ChatInputCommandInteraction) {
     if (!interaction.inGuild()) {
-      return await interaction.reply({content: "This command can only be used inside a server.", flags: MessageFlags.Ephemeral})
+      return await interaction.reply({content: "This command can only be used inside a server.", flags: MessageFlags.Ephemeral});
     }
 
     await interaction.deferReply({flags: MessageFlags.Ephemeral});
 
     if (!interaction.memberPermissions.has(PermissionFlagsBits.ManageGuild)) {
-      return await interaction.editReply("You need **Manage Server** to view log settings.")
+      return await interaction.editReply("You need **Manage Server** to view log settings.");
     }
 
     const set = getLogChannels(interaction.guildId);
