@@ -37,7 +37,7 @@ export default {
 
   async execute(interaction: ChatInputCommandInteraction) {
     if (!interaction.inGuild()) {
-      return await interaction.reply({content: "This command can only be used inside a server.", flags: MessageFlags.Ephemeral})
+      return await interaction.reply({content: "This command can only be used inside a server.", flags: MessageFlags.Ephemeral});
     }
 
     await interaction.deferReply({flags: MessageFlags.Ephemeral});
@@ -83,6 +83,6 @@ export default {
 
     await interaction.editReply(target
       ? `${label} logs will be sent to ${target}.`
-      : `${label} logs reset: they will use the group default, or the \`/modconfig\` log channel if none is set.`)
+      : `${label} logs reset: they will use the group default, or the \`/modconfig\` log channel if none is set.`);
   }
 }
