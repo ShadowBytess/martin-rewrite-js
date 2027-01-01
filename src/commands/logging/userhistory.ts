@@ -3,7 +3,7 @@ import {
   escapeMarkdown,
   MessageFlags,
   PermissionFlagsBits,
-  SlashCommandBuilder
+  SlashCommandBuilder, type Snowflake
 } from "discord.js";
 import {getUserAsync} from "../../helpers/userResolver.js";
 import {getUserChanges, type UserChange} from "../../database/loggingDatabase.js";
@@ -52,7 +52,7 @@ export default {
 }
 
 // <summary>Latest logged changes for a member, or null when there are none. Shared by /userhistory and the prefix command.</summary>
-async function buildHistoryAsync(guildId: string, userId: string) {
+async function buildHistoryAsync(guildId: Snowflake, userId: Snowflake) {
   const changes = getUserChanges(guildId, userId, 15);
   if (changes.length === 0) return null;
 
@@ -66,7 +66,7 @@ async function buildHistoryAsync(guildId: string, userId: string) {
     .setFooter({text: `Showing the latest ${changes.length} change(s)`});
 }
 
-function describe(change: UserChange, guildId: string): string {
+function describe(change: UserChange, guildId: Snowflake): string {
   const when = `<t:${change.ChangedAt.getTime() / 1000}:f>`;
   const text = (value?: string | null) => !value ? "*none*" : `\`${value.replace('`', '\`')}\``;
   const link = (label: string, url?: string | null) => !url ? "*none*" : `[${label}](${url})`;

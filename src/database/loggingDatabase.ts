@@ -1,4 +1,5 @@
 import { db } from "./database.js";
+import {type Snowflake} from "discord.js";
 
 export const LogKinds = {
   Messages: "MessageLogChannelId",
@@ -13,10 +14,10 @@ export const LogKinds = {
 export type LogKind = keyof typeof LogKinds;
 
 export type StoredMessage = Readonly<{
-  MessageId: string;
-  GuildId: string;
-  ChannelId: string;
-  AuthorId: string;
+  MessageId: Snowflake;
+  GuildId: Snowflake;
+  ChannelId: Snowflake;
+  AuthorId: Snowflake;
   AuthorName: string;
   Content: string;
   Attachments: string;
@@ -33,8 +34,8 @@ export type MemberSnapshot = Readonly<{
 
 export type UserChange = Readonly<{
   Id: bigint;
-  GuildId: string;
-  UserId: string;
+  GuildId: Snowflake;
+  UserId: Snowflake;
   Kind: string;
   OldValue: string | null;
   NewValue: string | null;
@@ -116,7 +117,7 @@ export function upsertMessage(message: StoredMessage) {
   });
 }
 
-export function getMessage(id: string): StoredMessage | undefined {
+export function getMessage(id: Snowflake): StoredMessage | undefined {
   const row = db
     .prepare(`SELECT * FROM LoggedMessages WHERE MessageId = ?;`)
     .get(id) as StoredMessage | undefined;
@@ -125,7 +126,7 @@ export function getMessage(id: string): StoredMessage | undefined {
   return { ...row, CreatedAt: new Date(row.CreatedAt) };
 }
 
-export function getMessages(ids: string[]): StoredMessage[] {
+export function getMessages(ids: Snowflake[]): StoredMessage[] {
   if (ids.length === 0) return [];
   const placeholders = ids.map(() => "?").join(", ");
   const rows = db
@@ -139,7 +140,7 @@ export function getMessages(ids: string[]): StoredMessage[] {
   return rows.map((row) => ({ ...row, CreatedAt: new Date(row.CreatedAt) }));
 }
 
-export function deleteMessages(ids: string[]) {
+export function deleteMessages(ids: Snowflake[]) {
   if (ids.length === 0) return;
   const stmt = db.prepare("DELETE FROM LoggedMessages WHERE MessageId = ?;");
   const runBatch = db.transaction((targetIds: string[]) => {
@@ -158,7 +159,7 @@ export function purgeOldMessages(retentionMs: number): number {
 
 // ---------------------------------------------------------------- member snapshots & history
 
-export function getSnapshot(guildId: string, userId: string): MemberSnapshot | null {
+export function getSnapshot(guildId: Snowflake, userId: Snowflake): MemberSnapshot | null {
   const result = db.prepare(`
       SELECT Username, GlobalName, Nickname, AvatarId, GuildAvatarId
       FROM MemberSnapshots
@@ -168,7 +169,7 @@ export function getSnapshot(guildId: string, userId: string): MemberSnapshot | n
   return (result as MemberSnapshot) ?? null;
 }
 
-export function saveSnapshot(guildId: string, userId: string, snapshot: MemberSnapshot) {
+export function saveSnapshot(guildId: Snowflake, userId: Snowflake, snapshot: MemberSnapshot) {
   db.prepare(`
     INSERT INTO MemberSnapshots (GuildId, UserId, Username, GlobalName, Nickname, AvatarId, GuildAvatarId)
     VALUES ($GuildId, $UserId, $Username, $GlobalName, $Nickname, $AvatarId, $GuildAvatarId)
@@ -190,13 +191,13 @@ export function saveSnapshot(guildId: string, userId: string, snapshot: MemberSn
 }
 
 /// <summary>Records members we have never seen before, without overwriting existing snapshots and without logging.</summary>
-export function seedSnapshots(guildId: string, members: [string, MemberSnapshot][]) {
+export function seedSnapshots(guildId: Snowflake, members: [Snowflake, MemberSnapshot][]) {
   const stmt = db.prepare(`
     INSERT OR IGNORE INTO MemberSnapshots (GuildId, UserId, Username, GlobalName, Nickname, AvatarId, GuildAvatarId)
     VALUES ($GuildId, $UserId, $Username, $GlobalName, $Nickname, $AvatarId, $GuildAvatarId);
   `);
 
-  const insertMany = db.transaction((memberList: [string, MemberSnapshot][]) => {
+  const insertMany = db.transaction((memberList: [Snowflake, MemberSnapshot][]) => {
     for (const [userId, snapshot] of memberList) {
       stmt.run({
         GuildId: guildId,
@@ -213,7 +214,7 @@ export function seedSnapshots(guildId: string, members: [string, MemberSnapshot]
   insertMany(members);
 }
 
-export function addUserChanges(guildId: string, userId: string, changes: [string, string?, string?][]) {
+export function addUserChanges(guildId: Snowflake, userId: Snowflake, changes: [string, string?, string?][]) {
   const stmt = db.prepare(`
     INSERT INTO UserChanges (GuildId, UserId, Kind, OldValue, NewValue, ChangedAt)
     VALUES ($guild, $user, $kind, $old, $new, $changed);
@@ -235,7 +236,7 @@ export function addUserChanges(guildId: string, userId: string, changes: [string
   insertMany(changes);
 }
 
-export function getUserChanges(guildId: string, userId: string, limit: number = 15): UserChange[] {
+export function getUserChanges(guildId: Snowflake, userId: Snowflake, limit: number = 15): UserChange[] {
   const stmt = db.prepare(`
     SELECT Id, GuildId, UserId, Kind, OldValue, NewValue, ChangedAt
     FROM UserChanges 
@@ -253,25 +254,25 @@ export function getUserChanges(guildId: string, userId: string, limit: number = 
 
 // ---------------------------------------------------------------- log channels
 
-export function getLogChannel(guildId: string, kind: LogKind): string | undefined {
+export function getLogChannel(guildId: Snowflake, kind: LogKind): Snowflake | undefined {
   const column = LogKinds[kind];
   const val = db
     .prepare(`SELECT ${column} FROM LogSettings WHERE GuildId = $guild;`)
     .pluck()
-    .get({ guild: guildId }) as string | null | undefined;
+    .get({ guild: guildId }) as Snowflake | null | undefined;
 
   return val ?? undefined;
 }
 
-export function getLogChannels(guildId: string): Map<LogKind, string> {
+export function getLogChannels(guildId: Snowflake): Map<LogKind, Snowflake> {
   const row = db
     .prepare(`SELECT * FROM LogSettings WHERE GuildId = $guild;`)
-    .get({ guild: guildId }) as Record<string, string | null> | undefined;
+    .get({ guild: guildId }) as Record<Snowflake, Snowflake | null> | undefined;
 
-  const result = new Map<LogKind, string>();
+  const result = new Map<LogKind, Snowflake>();
   if (!row) return result;
 
-  for (const [kind, column] of Object.entries(LogKinds) as [LogKind, string][]) {
+  for (const [kind, column] of Object.entries(LogKinds) as [LogKind, Snowflake][]) {
     const channelId = row[column];
     if (channelId) {
       result.set(kind, channelId);
@@ -280,7 +281,7 @@ export function getLogChannels(guildId: string): Map<LogKind, string> {
   return result;
 }
 
-export function setLogChannel(guildId: string, kind: LogKind, channelId?: string) {
+export function setLogChannel(guildId: Snowflake, kind: LogKind, channelId?: Snowflake) {
   const column = LogKinds[kind];
   db.prepare(`
     INSERT INTO LogSettings (GuildId, ${column})
