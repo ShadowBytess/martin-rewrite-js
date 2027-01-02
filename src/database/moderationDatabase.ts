@@ -20,6 +20,7 @@ export type GuildRule = Readonly<{
 	Details: string;
 }>;
 
+// <summary>The roles /verify swaps: GiveRoleId is added, RemoveRoleId (optional) is taken away.</summary>
 export type VerifyConfig = Readonly<{
 	GiveRoleId: Snowflake;
 	RemoveRoleId: Snowflake | null;
@@ -134,7 +135,7 @@ export function setChatReviveRole(guildId: Snowflake, roleId?: Snowflake) {
 	stmt.run();
 }
 
-export function getVerifyConfigAsync(guildId: Snowflake): VerifyConfig | null {
+export function getVerifyConfig(guildId: Snowflake): VerifyConfig | null {
 	const config = db.prepare("SELECT GiveRoleId, RemoveRoleId FROM VerifyConfig WHERE GuildId = $guild;").get({guild: guildId}) as VerifyConfig;
 	if (!config || !config.GiveRoleId) return null;
 	const remove: Snowflake | null = !(config.RemoveRoleId === null) ? config.RemoveRoleId : null;
